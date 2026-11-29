@@ -35,7 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func spaceChanged() {
         updateStatusTitle()
-        guard showHUD, !MissionControl.isOpen(), let space = Spaces.current() else { return }
+        // Entering a full-screen app also switches Spaces. Don't flash over it.
+        guard showHUD, !MissionControl.isOpen(), let space = Spaces.current(), !space.isFullscreen else { return }
         hud.flash(store.displayName(for: space))
     }
 

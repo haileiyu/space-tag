@@ -4,7 +4,8 @@ Give each macOS Space (desktop) a name. The name shows:
 
 - in Mission Control (four-finger swipe up), on top of the "Desktop N" caption
 - in the menu bar, for the Space you are on
-- in the middle of the screen for a moment after you switch Spaces (can be turned off)
+- in the middle of the screen for a moment after you switch Spaces (can be turned off).
+  It does not show when you go to a full-screen app.
 
 ## Build and install
 

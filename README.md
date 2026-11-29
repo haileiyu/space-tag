@@ -20,6 +20,19 @@ Without it, the app shows one line with all names under the Spaces bar.
 Each build has an ad-hoc signature. macOS ties the Accessibility grant to one build,
 so after each `./build.sh install` you must allow it again.
 
+### Installer for another Mac
+
+```sh
+./build.sh dmg         # builds build/SpaceTag-<version>.dmg
+```
+
+On the other Mac (Apple Silicon only):
+
+1. Open the `.dmg` and drag **SpaceTag** onto **Applications**.
+2. Open SpaceTag. The app is not notarized, so macOS blocks it the first time.
+   Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+3. Allow it in **Privacy & Security → Accessibility**.
+
 ## Use
 
 Click the name in the menu bar → click a Space → type a name (emoji works).

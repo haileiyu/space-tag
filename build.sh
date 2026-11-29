@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build SpaceTag.app.   ./build.sh           -> build/SpaceTag.app
 #                           ./build.sh install   -> also copy to ~/Applications and launch
+#                           ./build.sh dmg       -> also make build/SpaceTag-<version>.dmg
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -30,4 +31,18 @@ if [[ "${1:-}" == "install" ]]; then
     tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
     open "$DEST"
     echo "Installed and launched $DEST"
+fi
+
+# Installer disk image: the app plus a link to /Applications to drag it onto.
+if [[ "${1:-}" == "dmg" ]]; then
+    VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
+    DMG="build/$NAME-$VERSION.dmg"
+    STAGE="build/dmg"
+    rm -rf "$STAGE" "$DMG"
+    mkdir -p "$STAGE"
+    cp -R "$APP" "$STAGE/"
+    ln -s /Applications "$STAGE/Applications"
+    hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
+    rm -rf "$STAGE"
+    echo "Built $DMG"
 fi

@@ -17,18 +17,33 @@ swiftc -O -swift-version 5 \
     -framework Cocoa -framework ApplicationServices -framework ServiceManagement \
     Sources/*.swift -o "$APP/Contents/MacOS/$NAME"
 
-# Ad-hoc signature. macOS ties the Accessibility grant to this exact build,
-# so each new build needs the grant again (install resets the old entry).
-codesign --force --sign - "$APP"
-echo "Built $APP"
+# macOS ties the Accessibility grant to the app's signature.
+# With the self-signed "SpaceTag Dev" certificate (see README), every build has the
+# same signature, so the grant stays. Without it, sign ad hoc: each build is new to macOS.
+# No -v: a self-signed certificate that is not marked trusted is not "valid", but it signs fine.
+CERT="SpaceTag Dev"
+if security find-identity -p codesigning | grep -q "\"$CERT\""; then
+    codesign --force --sign "$CERT" "$APP"
+    echo "Built $APP (signed with $CERT)"
+else
+    codesign --force --sign - "$APP"
+    echo "Built $APP (ad hoc: Accessibility must be allowed again after install)"
+fi
 
 if [[ "${1:-}" == "install" ]]; then
     DEST="$HOME/Applications/$NAME.app"
+    # Reset the grant only if the signature identity changed (always true for ad hoc).
+    # A grant for an old signature looks on in System Settings but does not work.
+    OLD_REQ=$(codesign -dr - "$DEST" 2>/dev/null | grep designated || true)
+    NEW_REQ=$(codesign -dr - "$APP" 2>/dev/null | grep designated || true)
     pkill -x "$NAME" 2>/dev/null || true
     mkdir -p "$HOME/Applications"
     rm -rf "$DEST"
     cp -R "$APP" "$DEST"
-    tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
+    if [[ "$OLD_REQ" != "$NEW_REQ" || "$NEW_REQ" == *cdhash* ]]; then
+        tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
+        echo "Signature changed: allow SpaceTag in Accessibility again"
+    fi
     open "$DEST"
     echo "Installed and launched $DEST"
 fi

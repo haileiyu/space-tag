@@ -17,8 +17,20 @@ Then allow it in **System Settings → Privacy & Security → Accessibility**.
 The app needs this to read where Mission Control draws each Space.
 Without it, the app shows one line with all names under the Spaces bar.
 
-Each build has an ad-hoc signature. macOS ties the Accessibility grant to one build,
-so after each `./build.sh install` you must allow it again.
+macOS ties the Accessibility grant to the app's signature.
+
+### Keep the Accessibility grant across builds
+
+Make a self-signed signing certificate once per Mac:
+
+1. Open **Keychain Access** → **Keychain Access → Certificate Assistant → Create a Certificate…**
+2. Name: `SpaceTag Dev`. Identity Type: **Self Signed Root**. Certificate Type: **Code Signing**.
+3. Run `./build.sh install` and allow Accessibility one last time.
+   If macOS asks whether `codesign` may use the key, click **Always Allow**.
+
+After that, each build has the same signature, and the grant stays.
+Without the certificate, `build.sh` signs ad hoc, and you must allow Accessibility after each install.
+To use it on another Mac, export it from Keychain Access as `.p12` and import it there.
 
 ### Installer for another Mac
 

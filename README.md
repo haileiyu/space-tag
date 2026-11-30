@@ -10,7 +10,7 @@ Give each macOS Space (desktop) a name. The name shows:
 ## Build and install
 
 ```sh
-./build.sh install     # builds, copies to ~/Applications, launches
+./build.sh install     # builds, removes old copies, copies to /Applications, launches
 ```
 
 Then allow it in **System Settings → Privacy & Security → Accessibility**.

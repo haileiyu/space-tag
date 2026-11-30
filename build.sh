@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build SpaceTag.app.   ./build.sh           -> build/SpaceTag.app
-#                           ./build.sh install   -> also copy to ~/Applications and launch
+#                           ./build.sh install   -> also remove old copies, copy to /Applications, launch
 #                           ./build.sh dmg       -> also make build/SpaceTag-<version>.dmg
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -31,14 +31,21 @@ else
 fi
 
 if [[ "${1:-}" == "install" ]]; then
-    DEST="$HOME/Applications/$NAME.app"
+    # Install to /Applications (same place as the .dmg). Remove every old copy first,
+    # so only one SpaceTag exists and Accessibility points at the right one.
+    DEST="/Applications/$NAME.app"
+    OLD_COPIES=("/Applications/$NAME.app" "$HOME/Applications/$NAME.app")
     # Reset the grant only if the signature identity changed (always true for ad hoc).
     # A grant for an old signature looks on in System Settings but does not work.
-    OLD_REQ=$(codesign -dr - "$DEST" 2>/dev/null | grep designated || true)
+    OLD_REQ=""
+    for old in "${OLD_COPIES[@]}"; do
+        [[ -d "$old" ]] && OLD_REQ=$(codesign -dr - "$old" 2>/dev/null | grep designated || true) && break
+    done
     NEW_REQ=$(codesign -dr - "$APP" 2>/dev/null | grep designated || true)
     pkill -x "$NAME" 2>/dev/null || true
-    mkdir -p "$HOME/Applications"
-    rm -rf "$DEST"
+    for old in "${OLD_COPIES[@]}"; do
+        if [[ -d "$old" ]]; then rm -rf "$old"; echo "Removed $old"; fi
+    done
     cp -R "$APP" "$DEST"
     if [[ "$OLD_REQ" != "$NEW_REQ" || "$NEW_REQ" == *cdhash* ]]; then
         tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true

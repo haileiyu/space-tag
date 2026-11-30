@@ -20,7 +20,9 @@ final class PillWindow: NSWindow {
 
         let bg = NSView()
         bg.wantsLayer = true
-        bg.layer?.backgroundColor = NSColor(calibratedRed: 0.10, green: 0.11, blue: 0.14, alpha: 0.92).cgColor
+        // Fully opaque: in Mission Control the pill sits on the white "Desktop N" caption,
+        // and any transparency lets that text show through.
+        bg.layer?.backgroundColor = NSColor(calibratedRed: 0.10, green: 0.11, blue: 0.14, alpha: 1).cgColor
         bg.layer?.cornerRadius = cornerRadius
         bg.layer?.borderWidth = 1
         bg.layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.9).cgColor
@@ -40,12 +42,12 @@ final class PillWindow: NSWindow {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    /// Shows `text` centered at `center`, no wider than `maxWidth`.
-    func show(_ text: String, center: CGPoint, maxWidth: CGFloat, padding: CGFloat = 10) {
+    /// Shows `text` centered at `center`, at least `minWidth` and no wider than `maxWidth`.
+    func show(_ text: String, center: CGPoint, maxWidth: CGFloat, minWidth: CGFloat = 0, padding: CGFloat = 10) {
         label.stringValue = text
         let textSize = label.intrinsicContentSize
         let height = ceil(fontSize * 1.25) + padding
-        let width = min(maxWidth, ceil(textSize.width) + padding * 2)
+        let width = min(maxWidth, max(minWidth, ceil(textSize.width) + padding * 2))
         let rect = CGRect(x: round(center.x - width / 2), y: round(center.y - height / 2), width: width, height: height)
         if frame != rect { setFrame(rect, display: false) }
         label.frame = CGRect(x: padding / 2, y: (height - textSize.height) / 2, width: width - padding, height: textSize.height)
@@ -71,8 +73,12 @@ final class MissionControlOverlay {
     private struct Placement: Equatable {
         let text: String
         let center: CGPoint
+        let minWidth: CGFloat
         let maxWidth: CGFloat
     }
+
+    /// Mission Control's caption font, close enough to estimate the "Desktop N" width.
+    private let captionAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13, weight: .medium)]
 
     func start() { schedule(after: 0.15) }
 
@@ -132,7 +138,13 @@ final class MissionControlOverlay {
                 // centered ~13 pt below it. Text-only mode: the frame is the caption itself.
                 let isThumbnail = f.height > 40
                 let center = CGPoint(x: f.midX, y: isThumbnail ? f.minY - 13 : f.midY)
-                result.append(Placement(text: name, center: center, maxWidth: max(f.width + 24, 80)))
+                // Cover the whole caption, so no part of "Desktop N" sticks out beside a short name.
+                let captionWidth = isThumbnail
+                    ? ceil((button.title as NSString).size(withAttributes: captionAttrs).width)
+                    : f.width
+                let maxWidth = max(f.width + 24, 80)
+                let minWidth = min(captionWidth + 16, maxWidth)
+                result.append(Placement(text: name, center: center, minWidth: minWidth, maxWidth: maxWidth))
             }
         }
         return result
@@ -142,7 +154,7 @@ final class MissionControlOverlay {
         for (i, pill) in pills.enumerated() {
             if i < placements.count {
                 let p = placements[i]
-                pill.show(p.text, center: p.center, maxWidth: p.maxWidth, padding: 10)
+                pill.show(p.text, center: p.center, maxWidth: p.maxWidth, minWidth: p.minWidth, padding: 10)
             } else {
                 pill.hide()
             }
